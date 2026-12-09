@@ -1,0 +1,96 @@
+========================================================================
+LOADGUARD PROJECT - BEGINNER'S STEP-BY-STEP EXPLANATION LOG
+========================================================================
+This file explains everything we have built in the LoadGuard project in
+simple terms so that even a 1st-year student can understand it.
+Every time we add or update something, we add a new dated entry below.
+
+------------------------------------------------------------------------
+DATE: 2026-12-07 | STEP 1: Project Folder Structure & Spring Boot Setup
+------------------------------------------------------------------------
+1. What folders did we create?
+   Inside the main `loadguard/` folder, we organized the project into
+   separate parts:
+   - `backend/`    -> The Java Spring Boot server (the "brain" that
+                      handles API requests and talks to the database).
+   - `frontend/`   -> (Empty for now) Will hold the user interface (UI).
+   - `docker/`     -> (Empty for now) Will hold Docker files to run
+                      services like PostgreSQL easily.
+   - `docs/`       -> (Empty for now) Will hold project documentation.
+   - `target-app/` -> (Empty for now) Will hold the target app to test.
+
+2. What is in `backend/pom.xml`?
+   `pom.xml` is like the "shopping list" for Maven (our Java build tool).
+   It tells Maven:
+   - We are using **Java 21** and **Spring Boot 4.2.0**.
+   - Our project group is `com.loadguard` and artifact is `backend`.
+   - The libraries (dependencies) we included:
+     * `spring-boot-starter-webmvc`   : Lets us build REST APIs (URLs
+                                        that return JSON data).
+     * `spring-boot-starter-data-jpa` : Lets Java talk to a database
+                                        using Java objects instead of
+                                        writing raw SQL everywhere.
+     * `spring-boot-starter-validation`: Checks that incoming data is
+                                        valid (e.g., not empty).
+     * `postgresql`                   : The driver that connects our
+                                        Java app to a PostgreSQL DB.
+     * Test starters (`-test`)        : Tools to run automated tests.
+
+3. What is in `backend/src/main/java/com/loadguard/BackendApplication.java`?
+   This is the **starting point** of the entire backend.
+   - `@SpringBootApplication` tells Spring Boot to auto-configure
+     everything and scan our package for controllers/services.
+   - `main()` calls `SpringApplication.run(...)` to start the web server.
+
+4. What is in `backend/src/main/resources/application.properties`?
+   This is the **settings file** for our backend:
+   - `spring.application.name=loadguard-backend` : Names our service.
+   - `server.port=8080`                          : Runs on port 8080.
+   - `spring.datasource.url=jdbc:postgresql://localhost:5432/loadguard`
+     -> Connects to a local PostgreSQL database named `loadguard`.
+   - `spring.datasource.username=postgres`       : Database username.
+   - `spring.datasource.password=${DB_PASSWORD}` : Reads the password
+     from an environment variable (`DB_PASSWORD`) so we never hardcode
+     secret passwords in our code.
+   - `spring.jpa.hibernate.ddl-auto=update`      : Automatically updates
+     database tables to match our Java entity classes.
+   - `spring.jpa.open-in-view=false`             : Best-practice setting
+     to keep database connections closed when not needed.
+
+5. What is in `backend/src/test/java/com/loadguard/BackendApplicationTests.java`?
+   A basic test (`contextLoads()`) that checks if Spring Boot can start
+   up without crashing.
+
+------------------------------------------------------------------------
+DATE: 2026-12-08 | STEP 2: Health Check API Endpoint
+------------------------------------------------------------------------
+What did we add?
+- Created `backend/src/main/java/com/loadguard/controller/HealthController.java`.
+
+How does it work?
+- `@RestController` tells Spring Boot that this class handles web
+  requests and returns data (JSON) directly.
+- `@RequestMapping("/api/health")` sets the base URL path to
+  `http://localhost:8080/api/health`.
+- `@GetMapping` means when someone sends a **GET** request to
+  `/api/health`, the `health()` method runs and returns a JSON object:
+  {
+    "status": "UP",
+    "service": "loadguard-backend",
+    "timestamp": "<current UTC time>"
+  }
+Why is this useful?
+- A health endpoint is a standard way to quickly check if the backend
+  server is running and responding properly.
+
+------------------------------------------------------------------------
+DATE: 2026-12-09 | STEP 3: Git & GitHub Setup
+------------------------------------------------------------------------
+What did we do?
+- Initialized Git inside `loadguard/` on the `main` branch.
+- Committed the initial Spring Boot backend (10 files).
+- Connected the local repository to GitHub:
+  `https://github.com/joharuddin/loadgaurd.git`
+- Pushed the `main` branch to GitHub (`git push -u origin main`) so the
+  project is backed up online and ready for version control.
+========================================================================
