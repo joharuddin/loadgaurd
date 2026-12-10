@@ -94,3 +94,69 @@ What did we do?
 - Pushed the `main` branch to GitHub (`git push -u origin main`) so the
   project is backed up online and ready for version control.
 ========================================================================
+
+
+------------------------------------------------------------------------
+DATE: 2026-12-10 | STEP 4: Test Configuration CRUD API, Validation & Error Handling
+------------------------------------------------------------------------
+What did we build?
+We added the full feature to create, read, update, and delete (CRUD)
+load test configurations, along with strict input validation and clean
+error responses.
+
+1. **Entities (Database Tables & Enums)**
+   - `entity/TestConfiguration.java` : Represents a saved load test in
+     PostgreSQL (stores name, target URL, HTTP method, headers, body,
+     timeout, duration, concurrency, ramp-up time, and workload type).
+   - `entity/HttpMethodType.java`    : Enum for allowed HTTP methods
+     (e.g., GET, POST, PUT, DELETE).
+   - `entity/WorkloadType.java`      : Enum for how traffic is sent
+     (e.g., CONSTANT vs. RAMP_UP).
+
+2. **Repository (Database Access)**
+   - `repository/TestConfigurationRepository.java` : Uses Spring Data JPA
+     to talk to PostgreSQL (save, findById, findAll, delete) without
+     writing manual SQL queries.
+
+3. **DTOs & Mapper (Data Transfer Objects)**
+   - `dto/TestConfigurationRequest.java`  : Defines what the user must
+     send when creating/updating a test, with validation rules:
+     * `name` (not blank, max 100 chars), `targetUrl` (valid http/https).
+     * `timeoutMs` (100–60,000), `durationSeconds` (1–600),
+       `concurrency` (1–500), `rampUpSeconds` (0–600).
+     * Cross-field checks (`@AssertTrue`): `rampUpSeconds` cannot exceed
+       `durationSeconds`, and `RAMP_UP` workload requires `rampUpSeconds >= 1`.
+     * Header checks: blocks restricted headers (`host`, `content-length`,
+       `connection`, `expect`, `upgrade`) and limits count/length.
+   - `dto/TestConfigurationResponse.java` : Defines the clean JSON sent
+     back to the user.
+   - `dto/TestConfigurationMapper.java`   : Converts between the Request
+     DTO, the Database Entity, and the Response DTO.
+   - `dto/ApiError.java`                  : Standard JSON format for
+     returning error details and field violations.
+
+4. **Service & Controller (Business Logic & API Endpoints)**
+   - `service/TestConfigurationService.java` : Handles the business logic
+     (create, findAll, findById, update, delete) and throws
+     `ResourceNotFoundException` if an ID doesn't exist.
+   - `controller/TestConfigurationController.java` : Exposes the REST API
+     at `/api/tests`:
+     * `POST   /api/tests`      -> Create a new test configuration
+     * `GET    /api/tests`      -> List all test configurations
+     * `GET    /api/tests/{id}` -> Get one test configuration by ID
+     * `PUT    /api/tests/{id}` -> Update a test configuration
+     * `DELETE /api/tests/{id}` -> Delete a test configuration
+
+5. **Global Exception Handling**
+   - `exception/ResourceNotFoundException.java` : Custom error when a
+     requested test ID is not found.
+   - `exception/GlobalExceptionHandler.java`    : Catches errors across
+     the whole app (404 Not Found, 400 Validation Failed, malformed JSON,
+     invalid parameter types) and returns a clean `ApiError` JSON instead
+     of an ugly stack trace.
+
+6. **Unit Tests**
+   - `src/test/java/com/loadguard/dto/TestConfigurationRequestValidationTest.java`
+     -> Tests all the validation rules on `TestConfigurationRequest`
+     (validates URLs, limits, headers, and cross-field rules).
+========================================================================
