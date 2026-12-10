@@ -160,3 +160,43 @@ error responses.
      -> Tests all the validation rules on `TestConfigurationRequest`
      (validates URLs, limits, headers, and cross-field rules).
 ========================================================================
+
+
+------------------------------------------------------------------------
+DATE: 2026-12-10 | STEP 5: HTTP Load-Testing Engine (Request Execution)
+------------------------------------------------------------------------
+What did we build?
+We started building the core **load-testing engine** (`com.loadguard.engine`)
+that actually sends HTTP requests to the target server and measures how
+fast and reliably it responds.
+
+1. `engine/RequestSpec.java`
+   - A clean, immutable record holding everything needed to send a
+     request: `uri`, `method`, `headers`, `body`, and `timeout`.
+   - Has a helper `RequestSpec.from(TestConfiguration)` to convert a
+     saved database `TestConfiguration` into a `RequestSpec`.
+
+2. `engine/RequestResult.java`
+   - Stores the outcome of a single HTTP request:
+     * `requestId`  : Unique sequence number for the request.
+     * `startNanos` & `endNanos` : High-precision timestamps using
+       `System.nanoTime()` to measure exact latency.
+     * `statusCode` : HTTP status (e.g., 200, 500), or `0` if no response.
+     * `success`    : `true` if status is 2xx (200–299), `false` otherwise.
+     * `timedOut`   : `true` if the request exceeded the timeout.
+     * `error`      : Error message (or `null` if successful).
+   - Includes `latencyNanos()` and `latencyMillis()` helpers.
+
+3. `engine/RequestExecutor.java`
+   - Uses Java's built-in `HttpClient` (configured with HTTP/1.1,
+     connect timeout, and `Redirect.NEVER` for SSRF safety).
+   - Builds the `HttpRequest` once and reuses it for every call.
+   - `execute()` sends the request, discards the response body to save
+     memory, measures latency, and cleanly catches timeouts
+     (`HttpTimeoutException`), network errors (`IOException`), and
+     thread interrupts (`InterruptedException`).
+
+4. `src/test/java/com/loadguard/engine/RequestExecutorTest.java`
+   - Unit tests verifying `RequestExecutor` behaviour (successful
+     responses, non-2xx errors, timeouts, and network failures).
+========================================================================
