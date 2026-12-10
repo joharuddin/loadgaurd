@@ -46,4 +46,24 @@ class TestConfigurationRequestValidationTest {
         // blank name, non-http URL, timeout below 100, concurrency above 500
         assertEquals(4, violations.size());
     }
+        @Test
+    void validRampUpConfigurationPasses() {
+        var request = new TestConfigurationRequest(
+                "Ramp", "http://localhost:9090/fast", HttpMethodType.GET,
+                null, null, 2000, 30, 100, 10, WorkloadType.RAMP_UP);
+
+        assertTrue(validator.validate(request).isEmpty());
+    }
+
+    @Test
+    void rampUpLongerThanDurationIsRejected() {
+        var request = new TestConfigurationRequest(
+                "Ramp", "http://localhost:9090/fast", HttpMethodType.GET,
+                null, null, 2000, 30, 100, 60, WorkloadType.RAMP_UP);
+
+        Set<ConstraintViolation<TestConfigurationRequest>> violations = validator.validate(request);
+        assertEquals(1, violations.size());
+        assertEquals("rampUpSeconds must not exceed durationSeconds",
+                violations.iterator().next().getMessage());
+    }
 }
